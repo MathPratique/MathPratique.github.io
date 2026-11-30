@@ -23,7 +23,7 @@ const doc = trouverDocument("exercices-ch04");
 //  Le catalogue
 // ---------------------------------------------------------------------------
 
-test("le catalogue couvre les 102 documents", () => {
+test("le catalogue couvre les 104 documents", () => {
   // Calcul différentiel — 54 :
   //   16 notes (7 chapitres × 2 versions + 2 recueils complets)
   //   14 exercices (7 chapitres × 2 : énoncés + corrigé. Les 7 cahiers
@@ -47,22 +47,25 @@ test("le catalogue couvre les 102 documents", () => {
   //      puis la série de préparation à l'examen final et ses solutions,
   //      depuis le 2026-11-26 : 40 exercices écrits pour elle, hors de la
   //      banque, aux trois niveaux d'accès)
-  // Calcul intégral — 28, le cours complet depuis le 2026-10-13 :
+  // Calcul intégral — 30, le cours complet depuis le 2026-10-13 :
   //   18 notes (les 9 chapitres × 2 versions ; pas de recueil complet)
   //    9 exercices (les 9 chapitres, recueil complet seulement : les PDF
   //      « énoncés seuls » des chapitres 1 à 3 restent dans le seau mais ne
   //      sont plus déclarés ; ceux des chapitres 4 à 9 n'ont jamais été
   //      téléversés)
-  //    1 révision (la série méli-mélo 1, chapitres 3 à 5 : un recueil
+  //    3 révision (la série méli-mélo 1, chapitres 3 à 5 : un recueil
   //      complet unique, énoncés, réponses et solutions, comme les chapitres
-  //      de ce cours — ses 40 exercices n'existent que là)
+  //      de ce cours — ses 40 exercices n'existent que là ; puis les
+  //      exercices de préparation pour l'examen final, depuis le
+  //      2026-11-29 : énoncés et réponses, puis solutions détaillées, 33
+  //      exercices écrits pour elle, aux trois niveaux d'accès)
   //      Pas d'examens : ils n'existent pas encore pour ce cours.
-  assert.equal(DOCUMENTS.length, 102);
+  assert.equal(DOCUMENTS.length, 104);
   const parCategorie = DOCUMENTS.reduce((acc, d) => {
     acc[d.categorie] = (acc[d.categorie] ?? 0) + 1;
     return acc;
   }, {});
-  assert.deepEqual(parCategorie, { notes: 42, exercices: 31, revision: 11, examens: 18 });
+  assert.deepEqual(parCategorie, { notes: 42, exercices: 31, revision: 13, examens: 18 });
 
   const parCours = DOCUMENTS.reduce((acc, d) => {
     acc[d.coursId] = (acc[d.coursId] ?? 0) + 1;
@@ -71,8 +74,27 @@ test("le catalogue couvre les 102 documents", () => {
   assert.deepEqual(parCours, {
     "calcul-differentiel": 54,
     "probabilites-statistique": 20,
-    "calcul-integral": 28,
+    "calcul-integral": 30,
   });
+});
+
+test("les exercices de préparation à l'examen final de calcul intégral sont visibles aux trois niveaux", () => {
+  // Comme le méli-mélo 1 du même cours (2026-11-29) : restreint, acheteur ET
+  // enseignant. Un compte sans accès au cours reste refusé par la garde du
+  // serveur.
+  const ids = ["ci-revision-examen-final", "ci-revision-examen-final-solutions"];
+  for (const id of ids) {
+    const d = trouverDocument(id);
+    assert.ok(d, `${id} absent du catalogue`);
+    assert.equal(d.coursId, "calcul-integral");
+    assert.equal(d.categorie, "revision");
+  }
+  assert.equal(trouverDocument(ids[0]).chemin, "calcul-integral/revision/fp01-enonces-reponses.pdf");
+  assert.equal(trouverDocument(ids[1]).chemin, "calcul-integral/revision/fp01-solutions-detaillees.pdf");
+  for (const niveau of ["restreint", "acheteur", "enseignant"]) {
+    const visibles = new Set(documentsVisibles(niveau).map((d) => d.id));
+    for (const id of ids) assert.ok(visibles.has(id), `${id} invisible au niveau « ${niveau} »`);
+  }
 });
 
 test("la série de préparation à l'examen final de prob-stat est visible aux trois niveaux", () => {

@@ -570,7 +570,7 @@ export const DOCUMENTS: Document[] = [
   //
   // Les NEUF chapitres, complets : les notes dans leurs deux versions et un
   // document d'exercices par chapitre, puis la série méli-mélo 1 (chapitres 3
-  // à 5), en fin de bloc. Le catalogue est un INVENTAIRE, mais
+  // à 5) et les exercices de préparation pour l'examen final, en fin de bloc. Le catalogue est un INVENTAIRE, mais
   // l'inverse n'est pas vrai : un fichier peut vivre dans le seau sans être
   // déclaré ici, et il devient alors invisible et intéléchargeable. Les
   // examens n'existent pas encore pour ce cours, donc ils n'ont pas d'entrée
@@ -847,6 +847,34 @@ export const DOCUMENTS: Document[] = [
     "revision-melimelo-1",
     "Série méli-mélo 1 — chapitres 3 à 5 : Techniques, aires, volumes et modélisation",
     "revision/mm01-complet.pdf",
+    "revision",
+    NIVEAUX_EXERCICES_REVISION,
+  ),
+
+  // --- Exercices de préparation pour l'examen final -------------------------
+  //
+  // Trente-trois exercices écrits pour la série (identifiants fp01-NNN),
+  // absents des notes, des banques et du méli-mélo, sur sept types mélangés :
+  // intervalle de convergence, aire par les deux découpages, intégrale
+  // impropre appliquée, poser l'intégrale d'une région, équation
+  // différentielle appliquée, développement de Maclaurin, intégration par
+  // parties. Deux documents, comme la série de préparation de probabilités :
+  // les énoncés suivis des réponses finales, puis les solutions détaillées,
+  // sous les mêmes numéros. Ouverte aux trois niveaux, comme le méli-mélo 1
+  // (2026-11-29). Les noms de fichiers sont ceux de `build/`, sans renommage.
+  doc(
+    CALCUL_INTEGRAL,
+    "revision-examen-final",
+    "Exercices de préparation pour l'examen final",
+    "revision/fp01-enonces-reponses.pdf",
+    "revision",
+    NIVEAUX_EXERCICES_REVISION,
+  ),
+  doc(
+    CALCUL_INTEGRAL,
+    "revision-examen-final-solutions",
+    "Exercices de préparation pour l'examen final — solutions détaillées",
+    "revision/fp01-solutions-detaillees.pdf",
     "revision",
     NIVEAUX_EXERCICES_REVISION,
   ),
