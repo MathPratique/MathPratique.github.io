@@ -23,19 +23,22 @@ const doc = trouverDocument("exercices-ch04");
 //  Le catalogue
 // ---------------------------------------------------------------------------
 
-test("le catalogue couvre les 104 documents", () => {
-  // Calcul différentiel — 54 :
+test("le catalogue couvre les 106 documents", () => {
+  // Calcul différentiel — 56 :
   //   16 notes (7 chapitres × 2 versions + 2 recueils complets)
   //   14 exercices (7 chapitres × 2 : énoncés + corrigé. Les 7 cahiers
   //      d'indices ont été retirés le 2026-10-05 : le corrigé porte déjà
   //      l'indice de chaque exercice, juste avant sa réponse finale)
-  //    6 révision (la série cumulative et ses solutions, puis le méli-mélo
+  //    8 révision (la série cumulative et ses solutions, puis le méli-mélo
   //      du chapitre 5 et ses solutions, depuis le 2026-10-22, puis la série
   //      de révision pour l'examen 3 et ses solutions, depuis le 2026-11-24,
-  //      en accès « restreint » seulement — chacune a ses exercices en
-  //      propre au lieu de les tirer dans les banques de chapitre. Les cinq
-  //      méli-mélos A–E ont été retirés du catalogue le 2026-09-24 ; leurs
-  //      PDF restent dans le seau, plus déclarés)
+  //      en accès « restreint » seulement, puis les exercices de préparation
+  //      à l'examen final et leur corrigé (réponses finales), depuis le
+  //      2026-12-10 : 30 exercices écrits pour eux, aux trois niveaux
+  //      d'accès — chacune a ses exercices en propre au lieu de les tirer
+  //      dans les banques de chapitre. Les cinq méli-mélos A–E ont été
+  //      retirés du catalogue le 2026-09-24 ; leurs PDF restent dans le
+  //      seau, plus déclarés)
   //   18 examens (6 × énoncé, corrigé, grille)
   // Probabilités et statistique — 20 :
   //    8 notes (4 chapitres × 2 versions ; pas de recueil complet)
@@ -60,22 +63,43 @@ test("le catalogue couvre les 104 documents", () => {
   //      2026-11-29 : énoncés et réponses, puis solutions détaillées, 33
   //      exercices écrits pour elle, aux trois niveaux d'accès)
   //      Pas d'examens : ils n'existent pas encore pour ce cours.
-  assert.equal(DOCUMENTS.length, 104);
+  assert.equal(DOCUMENTS.length, 106);
   const parCategorie = DOCUMENTS.reduce((acc, d) => {
     acc[d.categorie] = (acc[d.categorie] ?? 0) + 1;
     return acc;
   }, {});
-  assert.deepEqual(parCategorie, { notes: 42, exercices: 31, revision: 13, examens: 18 });
+  assert.deepEqual(parCategorie, { notes: 42, exercices: 31, revision: 15, examens: 18 });
 
   const parCours = DOCUMENTS.reduce((acc, d) => {
     acc[d.coursId] = (acc[d.coursId] ?? 0) + 1;
     return acc;
   }, {});
   assert.deepEqual(parCours, {
-    "calcul-differentiel": 54,
+    "calcul-differentiel": 56,
     "probabilites-statistique": 20,
     "calcul-integral": 30,
   });
+});
+
+test("les exercices de préparation à l'examen final de calcul différentiel sont visibles aux trois niveaux", () => {
+  // Décision de l'enseignant (2026-12-10) : restreint, acheteur ET enseignant,
+  // contrairement à la série de l'examen 3 du même cours (restreint
+  // seulement). Un compte sans accès au cours reste refusé par la garde du
+  // serveur.
+  const ids = ["revision-examen-final", "revision-examen-final-corrige"];
+  for (const id of ids) {
+    const d = trouverDocument(id);
+    assert.ok(d, `${id} absent du catalogue`);
+    assert.equal(d.coursId, "calcul-differentiel");
+    assert.equal(d.categorie, "revision");
+    assert.deepEqual(d.niveauxAutorises, ["restreint", "acheteur", "enseignant"]);
+  }
+  assert.equal(trouverDocument(ids[0]).chemin, "calcul-differentiel/revision/preparation-examen-final.pdf");
+  assert.equal(trouverDocument(ids[1]).chemin, "calcul-differentiel/revision/preparation-examen-final-corrige.pdf");
+  for (const niveau of ["restreint", "acheteur", "enseignant"]) {
+    const visibles = new Set(documentsVisibles(niveau).map((d) => d.id));
+    for (const id of ids) assert.ok(visibles.has(id), `${id} invisible au niveau « ${niveau} »`);
+  }
 });
 
 test("les exercices de préparation à l'examen final de calcul intégral sont visibles aux trois niveaux", () => {

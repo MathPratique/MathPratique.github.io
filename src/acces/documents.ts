@@ -458,6 +458,39 @@ export const DOCUMENTS: Document[] = [
     ["restreint"],
   ),
 
+  // --- Exercices de préparation à l'examen final ----------------------------
+  //
+  // Trente exercices écrits pour la série (projet jumeau,
+  // `preparation-final/questions/`), absents des notes, des banques et des
+  // autres séries, sur sept types mélangés : graphique à compléter, dérivée,
+  // dérivée évaluée, taux de variation en contexte, tendance à long terme,
+  // taux liés, étude de courbe. Deux documents : les énoncés en version
+  // complète (un exercice par page, avec espaces de réponse, tableaux vierges
+  // et grilles ; la version compacte n'est pas publiée), puis le corrigé
+  // (réponses finales seulement). Téléversés le 2026-12-10 par
+  // `scripts/televerser-preparation-final-cd.mjs`.
+  //
+  // Accès aux trois niveaux, par décision de l'enseignant (2026-12-10). La
+  // liste est écrite en clair, comme pour la série de l'examen 3 : c'est une
+  // décision propre à cette série, même si elle coïncide aujourd'hui avec
+  // NIVEAUX_EXERCICES_REVISION.
+  doc(
+    CALCUL_DIFFERENTIEL,
+    "revision-examen-final",
+    "Exercices de préparation à l'examen final",
+    "revision/preparation-examen-final.pdf",
+    "revision",
+    ["restreint", "acheteur", "enseignant"],
+  ),
+  doc(
+    CALCUL_DIFFERENTIEL,
+    "revision-examen-final-corrige",
+    "Exercices de préparation à l'examen final — corrigé (réponses finales)",
+    "revision/preparation-examen-final-corrige.pdf",
+    "revision",
+    ["restreint", "acheteur", "enseignant"],
+  ),
+
   // --- Examens : énoncé, corrigé, grille ------------------------------------
   ...EXAMENS.flatMap((e) => [
     doc(
