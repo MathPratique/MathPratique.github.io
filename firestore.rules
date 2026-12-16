@@ -178,5 +178,81 @@ service cloud.firestore {
               && request.resource.data.date == resource.data.date));
       allow delete: if false;
     }
+
+    // --- L'île d'Archimède : classement -------------------------------------
+    // Même forme que le bloc précédent, qui reste réservé au jardin des
+    // dérivées. Seul le temps minimal change : 5 minutes. Le joueur simulé du
+    // jeu met au moins 4 min 01 s pour finir l'île en courant sans arrêt et
+    // en répondant instantanément aux 41 questions.
+    match /classements/ile-archimede/entrees/{uid} {
+      function entreeIleValide() {
+        let e = request.resource.data;
+        return e.keys().hasOnly(['pseudo', 'temps', 'date'])
+          && e.pseudo is string
+          && e.pseudo.size() <= 20
+          && e.pseudo.trim().size() >= 1
+          && e.temps is number
+          && e.temps >= 300
+          && e.temps <= 36000;
+      }
+      allow read: if true;
+      allow create: if estLeProprietaire(uid) && entreeIleValide()
+        && request.resource.data.date == request.time;
+      allow update: if estLeProprietaire(uid) && entreeIleValide()
+        && ((request.resource.data.temps < resource.data.temps
+              && request.resource.data.date == request.time)
+          || (request.resource.data.temps == resource.data.temps
+              && request.resource.data.date == resource.data.date));
+      allow delete: if false;
+    }
+
+    // --- L'île d'Archimède : résultats pour l'enseignant ----------------------
+    // Un document par partie terminée, à l'adresse {uid}_{idPartie}. L'élève
+    // connecté ajoute ses propres résultats ; il ne peut ni les modifier, ni
+    // les supprimer, ni parcourir la collection. Seul le compte administrateur
+    // du site les lit tous : les comptes « enseignant » n'y ont aucun accès.
+    match /resultatsJeux/ile-archimede/parties/{partieId} {
+      function maPartie() {
+        return request.auth != null
+          && partieId.matches(request.auth.uid + '_[A-Za-z0-9]{12}');
+      }
+      // Temps de chaque épreuve, en secondes (0 = pas réussie)
+      function sixTemps(l) {
+        return l is list && l.size() == 6
+          && l[0] is number && l[0] >= 0 && l[0] <= 360000
+          && l[1] is number && l[1] >= 0 && l[1] <= 360000
+          && l[2] is number && l[2] >= 0 && l[2] <= 360000
+          && l[3] is number && l[3] >= 0 && l[3] <= 360000
+          && l[4] is number && l[4] >= 0 && l[4] <= 360000
+          && l[5] is number && l[5] >= 0 && l[5] <= 360000;
+      }
+      // Bonnes réponses et réponses données, par notion
+      function sixCompteurs(b, t) {
+        return b is list && b.size() == 6 && t is list && t.size() == 6
+          && b[0] is int && t[0] is int && b[0] >= 0 && b[0] <= t[0] && t[0] <= 1000
+          && b[1] is int && t[1] is int && b[1] >= 0 && b[1] <= t[1] && t[1] <= 1000
+          && b[2] is int && t[2] is int && b[2] >= 0 && b[2] <= t[2] && t[2] <= 1000
+          && b[3] is int && t[3] is int && b[3] >= 0 && b[3] <= t[3] && t[3] <= 1000
+          && b[4] is int && t[4] is int && b[4] >= 0 && b[4] <= t[4] && t[4] <= 1000
+          && b[5] is int && t[5] is int && b[5] >= 0 && b[5] <= t[5] && t[5] <= 1000;
+      }
+      function resultatValide() {
+        let r = request.resource.data;
+        return r.keys().hasOnly(['uid', 'nom', 'temps', 'epreuves', 'bonnes',
+                                 'reponses', 'verification', 'retouchee', 'date'])
+          && r.uid == request.auth.uid
+          && r.nom is string && r.nom.size() <= 81 && r.nom.trim().size() >= 1
+          && r.temps is number && r.temps >= 0 && r.temps <= 360000
+          && sixTemps(r.epreuves)
+          && sixCompteurs(r.bonnes, r.reponses)
+          && r.verification is bool
+          && r.retouchee is bool
+          && r.date == request.time;
+      }
+      allow get: if maPartie() || estAdministrateurSite();
+      allow list: if estAdministrateurSite();
+      allow create: if maPartie() && resultatValide();
+      allow update, delete: if false;
+    }
   }
 }

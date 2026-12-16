@@ -26,6 +26,8 @@ export type Jeu = {
   imageAlt: string;
   /** Le jeu a-t-il un classement Firestore ? */
   classement: boolean;
+  /** Où il se joue, sur la carte de /jeux. Par défaut : « À l'ordinateur · clavier et souris ». */
+  appareils?: string;
 };
 
 export const JEUX: Jeu[] = [
@@ -42,6 +44,26 @@ export const JEUX: Jeu[] = [
     image: "/jeux/jardin-des-derivees/apercu.webp",
     imageAlt: "Une allée de haies de cèdres fermée par une grille de fer forgé, sous un ciel bleu.",
     classement: true,
+  },
+  // A sa propre page (src/pages/PageIleArchimede.tsx), et non PageJeu : elle
+  // se joue aussi au doigt, et chaque partie terminée transmet un résultat à
+  // l'enseignant (src/jeux/ile-archimede/).
+  {
+    slug: "ile-archimede",
+    titre: "L'île d'Archimède",
+    resume:
+      "Une île en 3D et un coffre fermé par un code à six chiffres. Six épreuves au bout des sentiers : chaque chiffre se gagne avec des questions de calcul intégral.",
+    notions:
+      "Primitives, sommations, intégrale définie, changement de variable, intégration par parties, aire entre deux courbes",
+    titrePage: "L'île d'Archimède — un jeu de calcul intégral en 3D | MathPratique",
+    descriptionPage:
+      "Une île en 3D, six épreuves et un coffre à ouvrir : primitives, sommations, intégrale définie, changement de variable, intégration par parties et aire entre deux courbes. Gratuit, à l'ordinateur, sur tablette ou sur téléphone.",
+    fichier: "/jeux/ile-archimede/jeu.html",
+    image: "/jeux/ile-archimede/apercu.webp",
+    imageAlt:
+      "Une place pavée au centre d'une île : un coffre, des panneaux vers les épreuves, des ruines sur une colline et un phare rayé rouge et blanc.",
+    classement: true,
+    appareils: "Ordinateur, tablette ou téléphone",
   },
 ];
 

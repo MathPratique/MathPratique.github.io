@@ -25,6 +25,13 @@ import { EMAIL_CONTACT } from "../data/site";
 //      situés au Canada »).
 //   6. Le jour où « Quiz à partir de mes notes » ouvrira, ajouter le
 //      traitement des notes envoyées à un service d'analyse externe.
+//   7. Jeux (ajouté le 2026-12-15) : les résultats de L'île d'Archimède sont
+//      gardés « tant que ton compte existe ». Une durée plus courte (fin de
+//      la session d'études) respecterait mieux la Loi 25, mais obligerait à
+//      les supprimer à chaque session. Les règles Firestore interdisent toute
+//      suppression depuis le navigateur, même au compte administrateur : une
+//      demande de suppression (résultats, entrée au classement) se traite
+//      dans la console Firebase.
 
 const mailto = `mailto:${EMAIL_CONTACT}`;
 const lien = "font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-800";
@@ -53,11 +60,11 @@ export default function PolitiqueConfidentialite() {
 
       <Section titre="2. Les renseignements recueillis">
         <p>
-          <strong>Sans compte.</strong> Tu peux faire les exercices gratuits, le quiz
-          et le calculateur de note sans donner aucun renseignement. Le site mesure
-          seulement sa fréquentation (voir la section 6). Certaines saisies, comme
-          celles du calculateur, restent dans ton navigateur et ne nous sont jamais
-          transmises.
+          <strong>Sans compte.</strong> Tu peux faire les exercices gratuits, le quiz,
+          le calculateur de note et les jeux sans donner aucun renseignement. Le site
+          mesure seulement sa fréquentation (voir la section 6). Certaines saisies,
+          comme celles du calculateur ou ta partie dans un jeu, restent dans ton
+          navigateur et ne nous sont jamais transmises.
         </p>
         <p>
           <strong>Avec un compte.</strong>
@@ -75,6 +82,26 @@ export default function PolitiqueConfidentialite() {
           <li>ta progression : les exercices que tu marques « complété » ou « à revoir ».</li>
         </Liste>
         <p>
+          <strong>Dans les jeux, si tu es connecté.</strong>
+        </p>
+        <Liste>
+          <li>
+            <strong>Classement</strong> : si tu inscris ton temps au classement d'un jeu,
+            le pseudonyme que tu choisis, ton meilleur temps et sa date. Le classement
+            est public : tout le monde voit le pseudonyme et le temps, jamais ton nom
+            ni ton adresse courriel. Choisis un pseudonyme qui ne permet pas de te
+            reconnaître.
+          </li>
+          <li>
+            <strong>Résultats de L'île d'Archimède</strong> : à la fin d'une partie, ton
+            nom (celui de ton compte, ou le prénom et le nom inscrits au début de la
+            partie), ton temps total et celui de chacune des six épreuves, ton nombre
+            de bonnes réponses et de réponses données pour chacune des six notions, la
+            date de la partie et deux indications techniques qui signalent une partie
+            à ne pas compter. Ces résultats sont rattachés à ton compte.
+          </li>
+        </Liste>
+        <p>
           <strong>Lors d'un achat.</strong> Le paiement est fait chez Stripe. Nous ne
           voyons jamais ton numéro de carte. Nous recevons ton adresse courriel, le
           montant, la date et les identifiants de la transaction.
@@ -89,6 +116,11 @@ export default function PolitiqueConfidentialite() {
         <Liste>
           <li>créer et gérer ton compte ;</li>
           <li>te donner accès au matériel acheté, pour la durée prévue ;</li>
+          <li>afficher le classement des jeux ;</li>
+          <li>
+            permettre à l'administrateur du site de suivre les résultats des parties
+            de L'île d'Archimède et de repérer les notions les moins bien réussies ;
+          </li>
           <li>appliquer la politique de remboursement ;</li>
           <li>traiter les paiements et tenir les registres comptables ;</li>
           <li>répondre à tes messages ;</li>
@@ -106,6 +138,12 @@ export default function PolitiqueConfidentialite() {
           renseignements soient utilisés aux fins décrites ici. Tu peux retirer ce
           consentement en tout temps en demandant la suppression de ton compte ; tu
           perds alors l'accès au matériel lié à ce compte.
+        </p>
+        <p>
+          Dans L'île d'Archimède, le jeu t'indique avant la partie si ton nom et tes
+          résultats seront transmis. Ils ne le sont que si tu joues en étant connecté,
+          ou si tu te connectes à partir de l'écran de fin de ta partie. Si tu joues
+          sans être connecté, rien n'est transmis.
         </p>
       </Section>
 
@@ -141,15 +179,20 @@ export default function PolitiqueConfidentialite() {
         </p>
         <p>
           Le site garde aussi certaines données dans ton navigateur, comme ta saisie
-          dans le calculateur de note. Elles restent sur ton appareil, et tu peux les
-          effacer en tout temps (bouton « Réinitialiser » du calculateur, ou
-          paramètres de ton navigateur).
+          dans le calculateur de note ou ta partie dans un jeu (dans L'île
+          d'Archimède : ton prénom, ton nom et ta progression). Elles restent sur ton
+          appareil, et tu peux les effacer en tout temps (bouton « Réinitialiser » du
+          calculateur, ou paramètres de ton navigateur).
         </p>
       </Section>
 
       <Section titre="7. Combien de temps nous les gardons">
         <Liste>
           <li>les renseignements de ton compte : tant que ton compte existe ;</li>
+          <li>
+            ton entrée au classement des jeux et les résultats de tes parties de L'île
+            d'Archimède : tant que ton compte existe ;
+          </li>
           <li>
             les renseignements d'accès et de paiement : aussi longtemps que l'exigent
             les obligations comptables et fiscales ;
@@ -165,9 +208,13 @@ export default function PolitiqueConfidentialite() {
       <Section titre="8. La sécurité de tes renseignements">
         <p>
           L'accès aux renseignements est limité par des règles strictes : chaque
-          compte ne peut lire que ses propres données. Les échanges avec le site sont
-          chiffrés, les documents sont remis par des liens temporaires, et le
-          paiement se fait entièrement chez Stripe.
+          compte ne peut lire que ses propres données. Deux exceptions : le
+          classement des jeux, public, qui ne montre qu'un pseudonyme et un temps ; et
+          les résultats de L'île d'Archimède, que seul le compte administrateur du
+          site peut lire. Aucun autre compte, même celui d'un enseignant, n'y a
+          accès. Une fois transmis, un résultat ne peut plus être modifié. Les
+          échanges avec le site sont chiffrés, les documents sont remis par des liens
+          temporaires, et le paiement se fait entièrement chez Stripe.
         </p>
       </Section>
 
@@ -176,7 +223,10 @@ export default function PolitiqueConfidentialite() {
         <Liste>
           <li>savoir quels renseignements nous détenons sur toi et en obtenir une copie ;</li>
           <li>faire corriger un renseignement inexact ou incomplet ;</li>
-          <li>demander la suppression de ton compte et de tes renseignements ;</li>
+          <li>
+            demander la suppression de ton compte et de tes renseignements, y compris
+            tes résultats et ton entrée au classement des jeux ;
+          </li>
           <li>retirer ton consentement ;</li>
           <li>recevoir tes renseignements dans un format structuré et couramment utilisé.</li>
         </Liste>

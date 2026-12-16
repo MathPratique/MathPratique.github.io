@@ -52,7 +52,11 @@ test("firestore.rules applique les mêmes bornes que src/jeux/regles.ts", () => 
   assert.ok(rules.includes(`e.temps >= ${TEMPS_MIN}`), "temps minimal différent");
   assert.ok(rules.includes(`e.temps <= ${TEMPS_MAX}`), "temps maximal différent");
   assert.ok(rules.includes(`e.pseudo.size() <= ${PSEUDO_MAX}`), "longueur du pseudonyme différente");
-  for (const j of JEUX.filter((x) => x.classement)) assert.ok(rules.includes(`'${j.slug}'`), `${j.slug} absent de jeuConnu()`);
+  // Dans jeuConnu(), ou dans un bloc à lui (l'île d'Archimède : 5 minutes au moins)
+  for (const j of JEUX.filter((x) => x.classement)) {
+    assert.ok(rules.includes(`'${j.slug}'`) || rules.includes(`match /classements/${j.slug}/entrees/{uid}`),
+      `${j.slug} absent des règles du classement`);
+  }
 });
 
 test("chaque jeu : page pré-rendue avec ses titre et description, fichier présent", () => {

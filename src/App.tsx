@@ -14,6 +14,7 @@ import MonCompte from "./pages/MonCompte";
 import CalculateurNoteFinale from "./pages/CalculateurNoteFinale";
 import Jeux from "./pages/Jeux";
 import PageJeu from "./pages/PageJeu";
+import PageIleArchimede from "./pages/PageIleArchimede";
 import { ProgressionProvider } from "./progression/ProgressionContext";
 // Pages légales, en BROUILLON depuis le 2026-10-26 : chargées à la demande
 // (rarement consultées), ni pré-rendues ni liées au pied de page tant
@@ -37,6 +38,8 @@ const ExercicesProbabilitesStatistique = lazy(
 // demande, ni pré-rendues ni dans le plan du site, comme /mon-compte.
 const Devoirs = lazy(() => import("./pages/Devoirs"));
 const EditionDevoirs = lazy(() => import("./pages/EditionDevoirs"));
+// Résultats de L'île d'Archimède : compte administrateur seulement.
+const ResultatsIleArchimede = lazy(() => import("./pages/ResultatsIleArchimede"));
 
 export default function App() {
   // Un provider PAR COURS, posé sur la route du cours et non à la racine.
@@ -104,6 +107,12 @@ export default function App() {
         <Route path="/outils/note-examen-final" element={<CalculateurNoteFinale />} />
         {/* Jeux gratuits, sans compte ; le classement demande la connexion. */}
         <Route path="/jeux" element={<Jeux />} />
+        {/* L'île a sa propre page (jeu tactile, résultats pour l'enseignant). */}
+        <Route path="/jeux/ile-archimede" element={<PageIleArchimede />} />
+        <Route
+          path="/jeux/ile-archimede/resultats"
+          element={<Suspense fallback={chargementPage}><ResultatsIleArchimede /></Suspense>}
+        />
         <Route path="/jeux/:slug" element={<PageJeu />} />
         <Route
           path="/politique-de-remboursement"

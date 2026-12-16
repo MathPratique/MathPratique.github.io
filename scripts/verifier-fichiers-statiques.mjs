@@ -89,6 +89,58 @@ const REQUIS = [
     role: "image de la carte du jeu sur /jeux",
     lien: "src/data/jeux.ts (image)",
   },
+  // L'île d'Archimède : la page du jeu, ses modules, ses bibliothèques et ses
+  // polices. Un module absent serait servi comme page HTML : le jeu ne
+  // démarrerait pas, sans autre message qu'une erreur dans la console.
+  {
+    chemin: "jeux/ile-archimede/jeu.html",
+    signature: "<!DOCTYPE html>",
+    marqueur: "<title>L'île d'Archimède — MathPratique</title>",
+    tailleMin: 20_000,
+    role: "le jeu, affiché dans un iframe par /jeux/ile-archimede",
+    lien: "src/data/jeux.ts (fichier)",
+  },
+  ...[
+    ["commun.js", 80_000], ["config.js", 3_000], ["en-ligne.js", 10_000], ["questions.js", 100_000],
+    ["epreuve1-foret.js", 15_000], ["epreuve2-plage.js", 15_000], ["epreuve3-marecage.js", 15_000],
+    ["epreuve4-mine.js", 15_000], ["epreuve5-phare.js", 15_000], ["epreuve6-ruines.js", 15_000],
+  ].map(([nom, tailleMin]) => ({
+    chemin: `jeux/ile-archimede/${nom}`,
+    signature: "// ====",
+    marqueur: `// ${nom} —`,
+    tailleMin,
+    role: "module du jeu, importé par jeu.html ou commun.js",
+    lien: "public/jeux/ile-archimede/jeu.html (import)",
+  })),
+  {
+    chemin: "jeux/ile-archimede/three.module.min.js",
+    signature: "/**",
+    marqueur: "Copyright 2010-2023 Three.js Authors",
+    tailleMin: 500_000,
+    role: "Three.js 0.160.0, importé par commun.js",
+    lien: "public/jeux/ile-archimede/commun.js (import)",
+  },
+  {
+    chemin: "jeux/ile-archimede/katex.min.js",
+    signature: "!function(e,t){",
+    tailleMin: 200_000,
+    role: "KaTeX, chargé par jeu.html pour les formules",
+    lien: "public/jeux/ile-archimede/jeu.html (<script src>)",
+  },
+  ...["cinzel-latin.woff2", "nunito-sans-latin.woff2"].map((nom) => ({
+    chemin: `jeux/ile-archimede/polices/${nom}`,
+    signature: "wOF2",
+    tailleMin: 15_000,
+    role: "police du jeu (@font-face)",
+    lien: "public/jeux/ile-archimede/jeu.html (@font-face)",
+  })),
+  {
+    chemin: "jeux/ile-archimede/apercu.webp",
+    signature: "RIFF",
+    tailleMin: 10_000,
+    role: "image de la carte du jeu sur /jeux",
+    lien: "src/data/jeux.ts (image)",
+  },
 ];
 
 function verifier(base) {

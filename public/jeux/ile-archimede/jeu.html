@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>L'île d'Archimède — MathPratique</title>
+<!--
+  L'île d'Archimède, un jeu de MathPratique.ca.
+  © 2026 MathPratique.ca. Tous droits réservés.
+
+  Cette page est faite pour être affichée dans un iframe par la page du site /jeux/ile-archimede, qui fournit
+  l'en-tête, le pied de page, le bouton plein écran, la connexion, le classement et l'envoi des résultats
+  (Firestore). Le jeu ne parle à Firebase qu'à travers cette page, par messages entre fenêtres de même origine
+  (en-ligne.js). Ouverte seule, la page renvoie vers celle du site (« ?seul » l'en empêche, pour les essais).
+  Three.js, KaTeX et les polices sont hébergés à côté : aucune ressource externe (voir l'écran Crédits).
+-->
+<script>
+  if (window.top === window && !/[?&]seul(=|&|$)/.test(location.search)) location.replace('/jeux/ile-archimede');
+</script>
+<link rel="preload" href="polices/cinzel-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="polices/nunito-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Polices hébergées avec le jeu (sous-ensemble latin, accents compris ; licence SIL OFL 1.1, voir licences/) */
+@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 600 800; font-display: swap; src: url(polices/cinzel-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Nunito Sans'; font-style: normal; font-weight: 400 800; font-display: swap; src: url(polices/nunito-sans-latin.woff2) format('woff2'); }
+:root {
+  color-scheme: dark;
+  --mer: #0f6f80; --mer-fonce: #08343d; --sable: #f4dca6; --corail: #ff7a45; --or: #f2c14e;
+  --encre: #f5fbfc; --panneau: rgba(7, 38, 46, 0.9); --bord: rgba(244, 220, 166, 0.35);
+  --bon: #47c27a; --mauvais: #ff6b5b;
+  --haut: env(safe-area-inset-top, 0px); --bas: env(safe-area-inset-bottom, 0px);
+  --gauche: env(safe-area-inset-left, 0px); --droite: env(safe-area-inset-right, 0px);
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #0b4552; color: var(--encre);
+  font: 16px/1.5 'Nunito Sans', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+#scene, #scene canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+button { font: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+h1, h2, h3 { font-family: Cinzel, Georgia, serif; font-weight: 800; line-height: 1.05; margin: 0 0 .4em; }
+math { font-size: 1.12em; }
+.affiche math[display="block"], .formule math { font-size: 1.35em; }
+
+/* ---------- écrans ---------- */
+.ecran { position: fixed; inset: 0; display: grid; place-items: center; z-index: 20; overflow-y: auto;
+  padding: max(16px, var(--haut)) max(16px, var(--droite)) max(16px, var(--bas)) max(16px, var(--gauche)); }
+.ecran.voile { background: rgba(4, 22, 27, 0.55); z-index: 28; }
+.carte { background: var(--panneau); border: 1px solid var(--bord); border-radius: 20px; padding: clamp(18px, 3vw, 30px);
+  width: min(560px, 100%); box-shadow: 0 18px 60px rgba(0,0,0,.35); }
+.carte.large { width: min(880px, 100%); }
+.carte p { margin: .4em 0 .8em; }
+.boutons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.btn { min-height: 46px; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--bord); background: rgba(255,255,255,.08);
+  color: var(--encre); font-weight: 700; }
+.btn:hover { background: rgba(255,255,255,.16); }
+.btn:focus-visible, .choix:focus-visible, input:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+.btn.principal { background: var(--corail); border-color: var(--corail); color: #2b0f05; }
+.btn.principal:hover { background: #ff9366; }
+.btn:disabled { opacity: .5; cursor: default; }
+.petit { font-size: 14px; opacity: .85; }
+
+/* écran titre : une affiche posée sur l'île qui tourne derrière */
+#ecran-titre { place-items: center start; background: linear-gradient(90deg, rgba(3,28,36,.66), rgba(3,28,36,.38) 42%, rgba(3,28,36,0) 72%); }
+#ecran-titre .affiche { width: min(620px, 100%); padding: clamp(10px, 4vw, 48px); }
+#ecran-titre h1 { font-size: clamp(40px, 7vw, 76px); color: #fff; text-shadow: 0 3px 24px rgba(0,40,50,.6); margin-bottom: .1em; }
+#ecran-titre .cours { font-family: Cinzel, serif; font-weight: 600; letter-spacing: .02em; color: var(--sable); font-size: clamp(18px, 2.4vw, 24px); margin: 0 0 1em; text-shadow: 0 2px 12px rgba(0,30,40,.7); }
+#ecran-titre .accroche { font-size: 17px; max-width: 34em; text-shadow: 0 1px 8px rgba(0,30,40,.9); }
+#ecran-titre .boutons .btn { min-width: 150px; backdrop-filter: blur(3px); }
+.commandes { margin-top: 18px; font-size: 14px; background: rgba(4,26,32,.62); border-radius: 14px; padding: 10px 14px; max-width: 34em; }
+.commandes b { color: var(--sable); }
+.tactile .seulement-ordi, html:not(.tactile) .seulement-tactile { display: none; }
+
+label { display: block; font-weight: 700; margin: 10px 0 4px; }
+input[type=text] { width: 100%; font: inherit; font-size: 17px; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--bord); background: rgba(255,255,255,.95); color: #08343d; }
+.note { background: rgba(242,193,78,.14); border-left: 4px solid var(--or); padding: 8px 12px; border-radius: 8px; }
+
+/* réglages du son */
+.reglage-son { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin: 10px 0; }
+.reglage-son label { margin: 0; }
+.reglage-son input { grid-column: 1 / -1; width: 100%; accent-color: var(--corail); height: 30px; }
+.reglage-son .aide { grid-column: 1 / -1; margin: 0; font-size: 13px; opacity: .75; }
+
+/* ---------- panneau de question ---------- */
+#panneau-question { place-items: end center; z-index: 25; padding-top: max(66px, calc(var(--haut) + 58px)); }
+#panneau-question .carte { width: min(980px, 100%); max-height: 100%; overflow-y: auto; }
+#q-entete { display: flex; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; font-size: 14px; color: var(--sable); font-weight: 700; }
+#q-info { text-align: right; margin-left: auto; }
+#q-texte { font-size: 17px; margin: 6px 0 2px; }
+#q-formule { text-align: center; margin: 4px 0 10px; padding: 4px 0; overflow-x: auto; overflow-y: hidden; }
+#q-choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 1000px) { #q-choix { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) { #q-choix { grid-template-columns: minmax(0, 1fr); } }
+.choix { position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; text-align: left;
+  border-radius: 14px; border: 2px solid rgba(244,220,166,.3); background: rgba(255,255,255,.07); color: var(--encre); overflow-x: auto; overflow-y: hidden; }
+.choix:hover:not(:disabled) { background: rgba(255,255,255,.15); border-color: var(--sable); }
+.choix .num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--sable); color: #3a2a08; font-weight: 800; }
+.choix.bonne { border-color: var(--bon); background: rgba(71,194,122,.22); }
+.choix.mauvaise { border-color: var(--mauvais); background: rgba(255,107,91,.2); }
+.choix.verif-bonne::after { content: '✓ bonne réponse'; position: absolute; right: 8px; top: 4px; font-size: 11px; color: var(--or); font-weight: 800; }
+.choix.verif-bonne { outline: 3px dashed var(--or); outline-offset: 1px; }
+.choix:disabled { cursor: default; }
+#q-retour { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.07); }
+#q-verdict { font-weight: 800; font-size: 18px; }
+#q-verdict.bon { color: var(--bon); } #q-verdict.mauvais { color: var(--mauvais); }
+#q-retour p { margin: .3em 0; }
+
+/* ---------- carnet ---------- */
+#carnet-code { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 10px 0 16px; }
+.case-code { text-align: center; border-radius: 12px; padding: 6px 2px; background: rgba(255,255,255,.08); border: 1px solid var(--bord); }
+.case-code b { display: block; font-family: Cinzel, serif; font-size: clamp(26px, 6vw, 40px); color: var(--or); line-height: 1.1; }
+.case-code span { font-size: 12px; opacity: .8; }
+.case-code.vide b { color: rgba(255,255,255,.3); }
+.liste-epreuves { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.liste-epreuves li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.05); }
+.liste-epreuves .etat { font-size: 13px; opacity: .85; text-align: right; }
+.barre { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 3px; }
+.barre i { display: block; height: 100%; background: var(--bon); }
+.notions { display: grid; gap: 8px; margin-top: 8px; }
+.notions .ligne { display: grid; grid-template-columns: 1fr auto; font-size: 15px; }
+
+/* ---------- cadenas ---------- */
+#roues { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 16px 0 8px; }
+.roue { display: grid; gap: 4px; justify-items: center; }
+.roue button { width: 100%; min-height: 40px; border-radius: 10px; border: 1px solid var(--bord); background: rgba(255,255,255,.08); color: var(--encre); font-size: 18px; }
+.roue output { display: grid; place-items: center; width: 100%; aspect-ratio: 3/4; max-height: 80px; border-radius: 10px;
+  background: linear-gradient(#5a3d12, #b98a34 45%, #5a3d12); color: #fff8e0; font: 800 clamp(26px, 6vw, 40px) Cinzel, serif; border: 2px solid #e8c36a; }
+.roue output.choisie { box-shadow: 0 0 0 3px var(--or); }
+.roue small { font-size: 12px; opacity: .8; }
+#cadenas-message { min-height: 1.5em; font-weight: 700; }
+#cadenas-message.mauvais { color: var(--mauvais); }
+.secoue { animation: secoue .4s; }
+@keyframes secoue { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+/* ---------- fin ---------- */
+.chiffres-fin { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+.chiffres-fin div { background: rgba(255,255,255,.07); border-radius: 14px; padding: 10px 14px; }
+.chiffres-fin b { display: block; font: 800 30px Cinzel, serif; color: var(--or); }
+
+/* ---------- classement et résultats ---------- */
+/* écrans longs : centrés s'ils tiennent, sinon lus depuis le haut */
+.ecran.defilant, #ecran-fin { place-items: start center; }
+.ecran.defilant > .carte, #ecran-fin > .carte { margin-block: auto; }
+.carte.tres-large { width: min(1180px, 100%); }
+.ligne-classement { margin: 14px 0 0; text-shadow: 0 1px 8px rgba(0,30,40,.9); }
+.lien { background: none; border: 0; color: var(--or); text-decoration: underline; font-weight: 800; padding: 4px 6px; min-height: 32px; }
+.defile { overflow-x: auto; margin-top: 8px; }
+.tableau { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tableau th { text-align: left; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--sable); padding: 0 8px 6px; white-space: nowrap; }
+.tableau td { padding: 6px 8px; border-top: 1px solid rgba(244,220,166,.15); white-space: nowrap; }
+.tableau td.nom { white-space: normal; overflow-wrap: anywhere; min-width: 9em; }
+.tableau td.rang { width: 2.5em; color: var(--or); font-weight: 800; }
+.tableau .duree { text-align: right; }
+.tableau tr.moi td { background: rgba(242,193,78,.18); font-weight: 800; }
+.tableau tr.attenue td { opacity: .62; }
+.tableau td.mention { font-size: 13px; color: var(--sable); }
+.tableau td.vide { white-space: normal; font-style: italic; opacity: .8; }
+.tableau .retirer { margin-left: 10px; font-size: 12px; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--bord); background: transparent; color: var(--encre); }
+.transmission { margin: 12px 0 0; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.07); border-left: 4px solid var(--sable); }
+.transmission.reussie { border-left-color: var(--bon); }
+.transmission.echouee { border-left-color: var(--mauvais); }
+#btn-retransmettre { margin-top: 8px; }
+.bloc-classement { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--bord); }
+.champ-bouton { display: flex; flex-wrap: wrap; gap: 8px; }
+.champ-bouton input { flex: 1 1 12em; width: auto; }
+.mes-temps { margin-top: 12px; }
+.mes-temps ol { margin: 4px 0 0; padding-left: 1.6em; font-variant-numeric: tabular-nums; }
+.onglets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.onglets .btn { min-height: 38px; padding: 6px 14px; }
+.onglets .btn[aria-pressed="true"] { background: var(--sable); border-color: var(--sable); color: #3a2a08; }
+.barre i.faible { background: var(--corail); }
+.erreur { color: #ffc1b8; }
+
+/* ---------- affichage tête haute ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+#hud > * { position: absolute; }
+#chrono-global { top: max(10px, var(--haut)); right: max(12px, var(--droite)); font-size: 15px; font-weight: 700; background: rgba(4,26,32,.5); padding: 4px 10px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+/* chronomètre de l'épreuve et pénalité : au-dessus du panneau de question (le temps file pendant les questions) */
+#chrono-epreuve { position: fixed; z-index: 26; pointer-events: none; top: max(10px, var(--haut)); left: 50%; transform: translateX(-50%); font: 800 22px 'Nunito Sans', sans-serif; background: rgba(4,26,32,.78); padding: 4px 16px; border-radius: 12px; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+#chrono-epreuve.urgent { color: #ffd0c8; background: rgba(150,30,20,.8); }
+#chrono-epreuve small { display: block; font-size: 12px; font-weight: 600; opacity: .85; }
+#flash-penalite { position: fixed; z-index: 27; pointer-events: none; top: max(14px, calc(var(--haut) + 4px)); left: calc(50% + 120px); font: 800 26px 'Nunito Sans', sans-serif; color: #ffb3a8; text-shadow: 0 2px 10px rgba(0,0,0,.7); opacity: 0; transition: opacity .3s; }
+#flash-penalite.visible { opacity: 1; }
+#tag-verif { top: max(98px, calc(var(--haut) + 88px)); right: max(12px, var(--droite)); background: #7a5a00; color: #fff3c4; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 8px; }
+#message { left: 50%; top: 22%; transform: translateX(-50%); max-width: min(90vw, 640px); text-align: center; font-size: 19px; font-weight: 700; background: rgba(4,26,32,.72); padding: 10px 18px; border-radius: 14px; opacity: 0; transition: opacity .35s; }
+#message.visible { opacity: 1; }
+#invite { left: 50%; bottom: max(26px, calc(var(--bas) + 18px)); transform: translateX(-50%); background: rgba(4,26,32,.75); padding: 8px 16px; border-radius: 12px; font-weight: 700; white-space: nowrap; }
+#invite kbd { background: var(--sable); color: #3a2a08; border-radius: 6px; padding: 1px 7px; margin-right: 6px; font: inherit; }
+.tactile #invite kbd { display: none; }
+#viseur { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255,255,255,.7); }
+#indicateur-muet { left: max(12px, var(--gauche)); top: max(10px, var(--haut)); background: rgba(4,26,32,.6); padding: 3px 9px; border-radius: 8px; font-size: 13px; }
+#carte-verif { left: max(12px, var(--gauche)); top: max(44px, calc(var(--haut) + 36px)); width: min(300px, 40vw); aspect-ratio: 1; border-radius: 12px; border: 2px solid var(--or); background: rgba(4,26,32,.82); }
+#btn-carnet, #btn-pause-tactile { pointer-events: auto; top: max(44px, calc(var(--haut) + 36px)); right: max(12px, var(--droite)); min-height: 44px; padding: 6px 14px; border-radius: 12px; border: 1px solid var(--bord); background: rgba(4,26,32,.6); color: var(--encre); font-weight: 800; }
+#btn-pause-tactile { right: auto; left: max(12px, var(--gauche)); }
+.tactile #indicateur-muet { left: max(100px, calc(var(--gauche) + 92px)); }
+
+/* commandes tactiles */
+#zone-joystick, #zone-regard { position: fixed; top: 0; bottom: 0; z-index: 5; touch-action: none; }
+#zone-joystick { left: 0; width: 45%; } #zone-regard { right: 0; width: 55%; }
+#joystick { position: fixed; z-index: 6; left: max(30px, calc(var(--gauche) + 24px)); bottom: max(30px, calc(var(--bas) + 24px)); width: 128px; height: 128px; border-radius: 50%;
+  background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35); pointer-events: none; opacity: .55; }
+#joystick.actif { opacity: 1; }
+#manette { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(244,220,166,.85); }
+.btn-tactile { position: fixed; z-index: 7; min-width: 76px; min-height: 56px; border-radius: 16px; border: 2px solid rgba(255,255,255,.4); background: rgba(4,26,32,.55); color: #fff; font-weight: 800; touch-action: none; }
+#btn-courir { right: max(24px, calc(var(--droite) + 18px)); bottom: max(28px, calc(var(--bas) + 22px)); }
+#btn-courir[aria-pressed="true"] { background: var(--corail); color: #2b0f05; }
+#btn-agir { right: max(24px, calc(var(--droite) + 18px)); bottom: max(100px, calc(var(--bas) + 94px)); background: rgba(242,193,78,.9); color: #3a2a08; }
+
+#fondu { position: fixed; inset: 0; background: #031418; opacity: 0; pointer-events: none; z-index: 40; transition: opacity .45s; }
+#fondu.noir { opacity: 1; pointer-events: auto; }
+#chargement { position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; background: radial-gradient(circle at 50% 40%, #1d8fa3, #08343d); font-family: Cinzel, serif; font-size: 26px; text-align: center; padding: 20px; }
+#chargement small { display: block; font-family: 'Nunito Sans', sans-serif; font-size: 15px; opacity: .8; margin-top: 8px; }
+#tourner { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(3,20,24,.92); padding: 24px; text-align: center; }
+
+/* crédits */
+.credits { margin: 0 0 12px; padding-left: 20px; text-align: left; }
+.credits li { margin: 5px 0; }
+.carte a { color: var(--or); }
+
+@media (max-height: 460px) {
+  #ecran-titre h1 { font-size: 34px; } #ecran-titre .accroche, .commandes { display: none; }
+  .carte { padding: 14px; } .choix { min-height: 46px; padding: 5px 10px; }
+  #q-texte { font-size: 15px; } #panneau-question .carte { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .secoue { animation: none; } #fondu, #message { transition: none; } }
+</style>
+</head>
+<body>
+<div id="chargement">L'île d'Archimède<small>L'île sort de la brume…</small></div>
+<div id="scene"></div>
+
+<div id="hud">
+  <div id="viseur" hidden></div>
+  <div id="chrono-global" hidden title="Temps de jeu total">0:00</div>
+  <div id="tag-verif" hidden>Mode vérification</div>
+  <div id="indicateur-muet" hidden>Son coupé (M)</div>
+  <canvas id="carte-verif" width="300" height="300" hidden></canvas>
+  <div id="message"></div>
+  <div id="invite" hidden></div>
+  <button id="btn-carnet" type="button" hidden>Carnet</button>
+  <button id="btn-pause-tactile" type="button" class="seulement-tactile" hidden>Pause</button>
+</div>
+<div id="chrono-epreuve" hidden></div>
+<div id="flash-penalite"></div>
+
+<div id="zone-joystick" class="seulement-tactile" hidden></div>
+<div id="zone-regard" class="seulement-tactile" hidden></div>
+<div id="joystick" class="seulement-tactile" hidden><div id="manette"></div></div>
+<button id="btn-courir" class="btn-tactile seulement-tactile" type="button" aria-pressed="false" hidden>Courir</button>
+<button id="btn-agir" class="btn-tactile seulement-tactile" type="button" hidden>Agir</button>
+
+<!-- Écran titre -->
+<section id="ecran-titre" class="ecran" hidden>
+  <div class="affiche">
+    <h1>L'île d'Archimède</h1>
+    <p class="cours">Calcul intégral</p>
+    <p class="accroche">Un coffre ancien dort au centre de l'île. Six épreuves t'attendent au bout des sentiers ; chacune te donne un chiffre du code. Réunis les six chiffres et ouvre le coffre !</p>
+    <div class="boutons">
+      <button id="btn-nouvelle" class="btn principal" type="button">Nouvelle partie</button>
+      <button id="btn-continuer" class="btn" type="button" hidden>Continuer</button>
+      <button id="btn-classement" class="btn" type="button">Classement</button>
+      <button id="btn-son" class="btn" type="button">Son</button>
+      <button id="btn-credits" class="btn" type="button">Crédits</button>
+      <button id="btn-resultats" class="btn" type="button" hidden>Résultats des élèves</button>
+    </div>
+    <p id="info-classement" class="petit ligne-classement" hidden></p>
+    <p id="titre-proprietaire" class="petit" hidden></p>
+    <div class="commandes">
+      <div class="seulement-ordi"><b>Clique</b> sur l'île pour diriger le regard avec la souris · <b>W A S D</b> ou flèches : marcher · <b>Maj</b> : courir · <b>E</b> : agir · <b>1 à 6</b> : répondre · <b>C</b> : carnet · <b>M</b> : son · <b>Échap</b> : pause</div>
+      <div class="seulement-tactile"><b>Pouce gauche</b> : joystick pour marcher · <b>pouce droit</b> : glisser pour regarder · touche une réponse pour la choisir · <b>Courir</b>, <b>Carnet</b> et <b>Pause</b> sont à l'écran.</div>
+    </div>
+  </div>
+</section>
+
+<!-- Nom de l'élève -->
+<section id="ecran-nom" class="ecran voile" hidden>
+  <form id="form-nom" class="carte" autocomplete="off">
+    <h2>Avant de partir</h2>
+    <label for="prenom">Prénom</label>
+    <input id="prenom" type="text" maxlength="40" required>
+    <label for="nom">Nom</label>
+    <input id="nom" type="text" maxlength="40" required>
+    <p id="note-nom" class="note">Ton nom et tes résultats seront transmis à ton enseignant.</p>
+    <div class="boutons">
+      <button id="btn-commencer" class="btn principal" type="submit">Commencer</button>
+      <button id="btn-annuler-nom" class="btn" type="button">Retour</button>
+    </div>
+  </form>
+</section>
+
+<!-- Invitation à se connecter (joueur non connecté, au début d'une nouvelle partie) -->
+<section id="ecran-connexion" class="ecran voile" hidden>
+  <div class="carte">
+    <h2>Enregistrer tes résultats</h2>
+    <p>Pour que ton résultat soit transmis à ton enseignant et que ton temps puisse entrer au classement, connecte-toi avec ton compte MathPratique.</p>
+    <p class="petit">Tu peux aussi jouer sans être connecté : rien ne sera enregistré.</p>
+    <div class="boutons">
+      <button id="btn-se-connecter" class="btn principal" type="button">Me connecter</button>
+      <button id="btn-sans-compte" class="btn" type="button">Jouer sans enregistrer</button>
+      <button id="btn-annuler-connexion" class="btn" type="button">Retour</button>
+    </div>
+  </div>
+</section>
+
+<!-- Crédits -->
+<section id="ecran-credits" class="ecran voile defilant" hidden>
+  <div class="carte">
+    <h2>Crédits</h2>
+    <p>L'île, les six épreuves, leurs décors, les sons et la musique sont créés par le code du jeu : aucune image ni aucun son ne vient d'ailleurs.</p>
+    <h3>Logiciels et polices</h3>
+    <ul class="credits">
+      <li><b>Three.js</b> 0.160.0 — moteur 3D — licence MIT (<a href="licences/three.txt" target="_blank" rel="noopener">texte de la licence</a>)</li>
+      <li><b>KaTeX</b> 0.18.1 — affichage des formules — licence MIT (<a href="licences/katex.txt" target="_blank" rel="noopener">texte de la licence</a>)</li>
+      <li><b>Cinzel</b> — police des titres — SIL Open Font License 1.1 (<a href="licences/OFL-cinzel.txt" target="_blank" rel="noopener">texte de la licence</a>)</li>
+      <li><b>Nunito Sans</b> — police du texte — SIL Open Font License 1.1 (<a href="licences/OFL-nunito-sans.txt" target="_blank" rel="noopener">texte de la licence</a>)</li>
+    </ul>
+    <p class="petit">© 2026 MathPratique.ca</p>
+    <div class="boutons"><button id="btn-retour-credits" class="btn principal" type="button">Retour</button></div>
+  </div>
+</section>
+
+<!-- Réglages du son (depuis l'écran titre) -->
+<section id="ecran-son" class="ecran voile" hidden>
+  <div class="carte">
+    <h2>Son</h2>
+    <div id="reglages-son-titre"></div>
+    <p class="petit">La touche M coupe ou remet le son à tout moment.</p>
+    <div class="boutons"><button id="btn-retour-son" class="btn principal" type="button">Retour</button></div>
+  </div>
+</section>
+
+<!-- Pause -->
+<section id="ecran-pause" class="ecran voile" hidden>
+  <div class="carte">
+    <h2>Pause</h2>
+    <div class="boutons">
+      <button id="btn-reprendre" class="btn principal" type="button">Reprendre</button>
+      <button id="btn-carnet-pause" class="btn" type="button">Carnet</button>
+      <button id="btn-abandonner" class="btn" type="button" hidden>Quitter l'épreuve</button>
+      <button id="btn-verif-pause" class="btn" type="button" hidden>Mode vérification</button>
+      <button id="btn-quitter" class="btn" type="button">Écran titre</button>
+    </div>
+    <h3 style="margin-top:18px">Son</h3>
+    <div id="reglages-son-pause"></div>
+  </div>
+</section>
+
+<!-- Carnet -->
+<section id="ecran-carnet" class="ecran voile" hidden>
+  <div class="carte large">
+    <h2>Carnet d'exploration</h2>
+    <div id="carnet-code"></div>
+    <h3>Épreuves</h3>
+    <ul id="carnet-epreuves" class="liste-epreuves"></ul>
+    <h3 style="margin-top:14px">Mes réponses</h3>
+    <div id="carnet-stats" class="notions"></div>
+    <p id="carnet-temps" class="petit"></p>
+    <div class="boutons"><button id="btn-fermer-carnet" class="btn principal" type="button">Fermer (C)</button></div>
+  </div>
+</section>
+
+<!-- Question -->
+<section id="panneau-question" class="ecran" hidden>
+  <div class="carte" role="dialog" aria-labelledby="q-texte">
+    <div id="q-entete"><span id="q-titre"></span><span id="q-info"></span></div>
+    <div id="q-texte"></div>
+    <div id="q-formule" class="formule"></div>
+    <div id="q-choix"></div>
+    <div id="q-retour" hidden>
+      <div id="q-verdict"></div>
+      <p id="q-bonne"></p>
+      <p id="q-erreur"></p>
+      <p id="q-methode"></p>
+    </div>
+    <div class="boutons">
+      <button id="btn-q-suivante" class="btn principal" type="button" hidden>Nouvelle question</button>
+      <button id="btn-q-fermer" class="btn" type="button">Reculer (Échap)</button>
+    </div>
+  </div>
+</section>
+
+<!-- Cadenas du coffre -->
+<section id="ecran-cadenas" class="ecran voile" hidden>
+  <div class="carte">
+    <h2>Le cadenas du coffre</h2>
+    <p>Fais tourner les six roues, puis valide. Flèches ou chiffres au clavier, Tab pour changer de roue.</p>
+    <div id="roues"></div>
+    <p id="cadenas-message"></p>
+    <div class="boutons">
+      <button id="btn-valider-code" class="btn principal" type="button">Ouvrir le coffre</button>
+      <button id="btn-fermer-cadenas" class="btn" type="button">Fermer</button>
+    </div>
+  </div>
+</section>
+
+<!-- Fenêtre d'information (consignes, résultats d'épreuve, confirmations) -->
+<section id="ecran-info" class="ecran voile" hidden>
+  <div class="carte">
+    <h2 id="info-titre"></h2>
+    <div id="info-texte"></div>
+    <div id="info-boutons" class="boutons"></div>
+  </div>
+</section>
+
+<!-- Fin de partie -->
+<section id="ecran-fin" class="ecran voile" hidden>
+  <div class="carte large">
+    <h2>Le coffre d'Archimède est ouvert !</h2>
+    <p id="fin-nom"></p>
+    <div class="chiffres-fin">
+      <div>Temps total<b id="fin-temps"></b></div>
+      <div>Bonnes réponses du premier coup<b id="fin-premier"></b></div>
+    </div>
+    <h3>Réussite par notion</h3>
+    <div id="fin-notions" class="notions"></div>
+    <p id="fin-verif" class="note" hidden>Partie jouée en mode vérification : elle ne compte pas au classement.</p>
+    <p id="transmission" class="transmission" hidden></p>
+    <button id="btn-retransmettre" class="btn" type="button" hidden>Réessayer l'envoi</button>
+    <button id="btn-connexion-fin" class="btn principal" type="button" hidden>Me connecter</button>
+    <section id="bloc-victoire" class="bloc-classement" hidden>
+      <h3>Classement · les 10 meilleurs temps</h3>
+      <form id="form-pseudo-fin" autocomplete="off" hidden>
+        <label for="champ-pseudo-fin">Choisis un pseudonyme pour entrer au classement (20 caractères au plus)</label>
+        <div class="champ-bouton">
+          <input id="champ-pseudo-fin" type="text" maxlength="20" required>
+          <button class="btn principal" type="submit">Inscrire mon temps</button>
+        </div>
+        <p class="petit">Le classement est visible par tous les joueurs : choisis un pseudonyme plutôt que ton vrai nom.</p>
+        <p id="erreur-pseudo-fin" class="petit erreur" hidden></p>
+      </form>
+      <div id="defile-victoire" class="defile">
+        <table class="tableau" id="tableau-victoire"><thead><tr><th>#</th><th>Pseudonyme</th><th class="duree">Temps</th><th>Date</th></tr></thead><tbody></tbody></table>
+      </div>
+      <p id="rang-victoire" class="petit" hidden></p>
+      <p id="etat-victoire" class="petit" hidden></p>
+    </section>
+    <div class="boutons"><button id="btn-fin-titre" class="btn principal" type="button">Retour à l'écran titre</button></div>
+  </div>
+</section>
+
+<!-- Classement (depuis l'écran titre) -->
+<section id="ecran-classement" class="ecran voile defilant" hidden>
+  <div class="carte">
+    <h2>Classement</h2>
+    <p class="petit">Les 10 meilleurs temps pour ouvrir le coffre, sous pseudonyme. Les parties en mode vérification n'y entrent pas.</p>
+    <div class="defile">
+      <table class="tableau" id="tableau-classement"><thead><tr><th>#</th><th>Pseudonyme</th><th class="duree">Temps</th><th>Date</th></tr></thead><tbody></tbody></table>
+    </div>
+    <p id="rang-classement" class="petit" hidden></p>
+    <p id="etat-classement" class="petit" hidden></p>
+    <div class="boutons">
+      <button id="btn-retour-classement" class="btn principal" type="button">Retour</button>
+      <button id="btn-pseudo-classement" class="btn" type="button" hidden>Changer mon pseudonyme</button>
+      <button id="btn-connexion-classement" class="btn" type="button" hidden>Me connecter</button>
+    </div>
+  </div>
+</section>
+
+<!-- Pseudonyme au classement -->
+<section id="ecran-pseudo" class="ecran voile" hidden>
+  <form id="form-pseudo" class="carte" autocomplete="off">
+    <h2>Ton pseudonyme</h2>
+    <label for="champ-pseudo">Pseudonyme au classement (20 caractères au plus)</label>
+    <input id="champ-pseudo" type="text" maxlength="20" required>
+    <p class="note">Le classement est visible par tous les joueurs : choisis un pseudonyme plutôt que ton vrai nom.</p>
+    <p id="erreur-pseudo" class="petit erreur" hidden></p>
+    <div class="boutons">
+      <button class="btn principal" type="submit">Enregistrer</button>
+      <button id="btn-annuler-pseudo" class="btn" type="button">Retour</button>
+    </div>
+  </form>
+</section>
+
+<div id="tourner" hidden>
+  <div><h2>Tourne ton appareil</h2><p>Le jeu se joue mieux à l'horizontale.</p><button id="btn-portrait" class="btn" type="button">Continuer quand même</button></div>
+</div>
+<div id="fondu"></div>
+
+<script src="katex.min.js" defer></script>
+<script type="module">
+  import { demarrer } from './commun.js';
+  import foret from './epreuve1-foret.js';
+  import plage from './epreuve2-plage.js';
+  import marecage from './epreuve3-marecage.js';
+  import mine from './epreuve4-mine.js';
+  import phare from './epreuve5-phare.js';
+  import ruines from './epreuve6-ruines.js';
+  // Les panneaux de l'île sont dessinés une fois, dans des textures : on attend les polices (2 s au plus)
+  await Promise.race([
+    Promise.all([document.fonts.load('800 40px Cinzel'), document.fonts.load('600 30px "Nunito Sans"')]),
+    new Promise(r => setTimeout(r, 2000)),
+  ]).catch(() => {});
+  demarrer({ foret, plage, marecage, mine, phare, ruines });
+</script>
+</body>
+</html>

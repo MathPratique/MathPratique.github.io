@@ -54,7 +54,7 @@ export default function Jeux() {
                 </p>
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                   <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
-                    À l'ordinateur · clavier et souris
+                    {jeu.appareils ?? "À l'ordinateur · clavier et souris"}
                   </span>
                   <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 transition-transform duration-300 group-hover:translate-x-1">
                     Jouer

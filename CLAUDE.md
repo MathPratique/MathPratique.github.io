@@ -351,6 +351,62 @@ celles des commits.
     en courant, réponses instantanées) va de 2 min 18 s à 3 min 48 s selon le
     jardin (40 jardins simulés) : aucun vrai joueur, qui ne connaît pas le
     jardin et doit chercher quatre clés, n'approche les 3 minutes du seuil.
+- **2026-12-15** — deuxième jeu, `/jeux/ile-archimede` : « L'île d'Archimède »,
+  calcul intégral en 3D (une île, six épreuves, un coffre à code à six
+  chiffres ; 41 questions au moins). Venu d'un artifact claude.ai dont la
+  source vit hors du dépôt ; ici, seuls `en-ligne.js` (réécrit), `jeu.html`
+  et quelques lignes de `commun.js` diffèrent.
+  - **Sa propre page**, `src/pages/PageIleArchimede.tsx` (pas `PageJeu`, qui
+    n'a pas bougé) : le jeu se joue aussi au doigt, il est chargé sur tous les
+    appareils. « Plein écran » : l'API du navigateur, sinon (iPhone) le jeu
+    couvre la fenêtre avec un bouton pour en sortir. Carte de `/jeux` :
+    champ facultatif `appareils` de `src/data/jeux.ts`.
+  - **Pont** `src/jeux/ile-archimede/usePontIle.ts` : même canal et mêmes
+    vérifications d'origine que `usePontJeu`, plus l'identité du joueur
+    (connecté, uid, administrateur) et deux messages : `resultat` et
+    `resultats` (l'administrateur va à la page des résultats). Le jeu
+    n'appelle jamais Firebase.
+  - **Classement** : même collection et mêmes fonctions
+    (`src/jeux/classement.ts`), bloc de règles à part
+    (`match /classements/ile-archimede/entrees/{uid}`) parce que le minimum
+    est de **5 minutes** : le joueur simulé met au moins 4 min 01 s.
+    `jeuConnu()` du jardin n'a pas été touché.
+  - **Résultats pour l'enseignant** : `resultatsJeux/ile-archimede/parties/{uid}_{idPartie}`
+    = { uid, nom, temps, epreuves[6], bonnes[6], reponses[6], verification,
+    retouchee, date }. Connexion requise pour enregistrer ; non connecté, on
+    joue sans rien enregistrer. L'élève ajoute seulement ; il peut relire un
+    de ses documents par son adresse exacte (pour ne pas l'envoyer deux
+    fois), jamais la liste. Seul le compte administrateur (même uid que
+    `estAdministrateurSite()`) lit tout ; les comptes « enseignant » n'ont
+    aucun accès. Une partie commencée avec un autre compte (ordinateur
+    partagé) n'est ni transmise ni classée. Une partie commencée **sans être
+    connecté** n'appartient à aucun compte : elle n'est transmise (et classable)
+    que si le joueur clique « Me connecter » sur l'écran de fin de cette
+    partie, et seulement sous le compte qui se connecte dans les 30 minutes
+    (`adopter()` dans `en-ligne.js`, champ `connexionDemandee` de la
+    sauvegarde). *Raison : sans cela, la partie d'un joueur non connecté,
+    restée dans le navigateur, partait avec son nom sous le compte de la
+    personne suivante (corrigé avant toute mise en ligne).*
+  - **Page des résultats** `/jeux/ile-archimede/resultats`
+    (`ResultatsIleArchimede.tsx`) : administrateur seulement, chargée à la
+    demande, `noindex`, ni pré-rendue ni dans le plan du site. Tri,
+    « Notions les moins maîtrisées » (dernière partie fiable de chaque
+    élève), export CSV pour Excel. Règles pures dans
+    `src/jeux/ile-archimede/regles.ts`.
+  - **Mode vérification** (Ctrl + Maj + V) : administrateur seulement ; une
+    telle partie est transmise, marquée et atténuée, jamais classée.
+  - **Ressources** : Three.js 0.160, KaTeX 0.18.1 (le fichier du jardin),
+    polices Cinzel et Nunito Sans (woff2, sous-ensemble latin) ; licences
+    dans `public/jeux/ile-archimede/licences/`, écran « Crédits » dans le jeu.
+  - **Outils de test** (`ILE.simuler()`, `ILE.katex()`…) : sur localhost
+    seulement, dans la console de l'iframe ou de `jeu.html?seul`. Le pilote
+    automatique s'arrête pour tourner et recalcule son chemin s'il n'avance
+    plus : en courant sans s'arrêter, il restait coincé dans 16 % des
+    ruines (aucun piège pour un vrai joueur : 51 810 positions vérifiées).
+  - Tests : `tests/ile-archimede.test.mjs` (dans `npm test`) et
+    `tests/regles-ile-archimede.test.mjs` (émulateur, à ajouter à la commande
+    des tests de règles). `tests/jeux.test.mjs` accepte maintenant un jeu
+    classé par un bloc de règles à lui.
 
 #### Boutique — `Boutique.tsx`, `BoutiqueCalculDifferentiel.tsx`, `CarteBoutique.tsx`, `AchatConfirme.tsx`, `products.ts`, `tarifs.ts`
 
@@ -476,11 +532,20 @@ celles des commits.
   inerte.
 - **Pages légales** : trois brouillons à faire réviser (2026-10-26), puis à
   publier : retirer le bandeau, les pré-rendre, les lier au pied de page.
-  Depuis le 2026-11-09, la politique de confidentialité doit aussi mentionner
-  le classement des jeux (pseudonyme et temps publiés).
-- **Jeux (2026-11-09)** : rien n'est déployé. Ordre de mise en ligne :
+  Le 2026-12-15, la politique de confidentialité (toujours en brouillon) a
+  reçu le classement des jeux (pseudonyme et temps publiés) et les résultats
+  de L'île d'Archimède (nom, temps, réussite par notion, lus par
+  l'administrateur du site seulement) : sections 2, 3, 4, 6, 7, 8 et 9, et
+  point 7 des commentaires à réviser (durée de conservation des résultats).
+- **Jeux (2026-11-09)** : ordre de mise en ligne :
   `firebase deploy --only firestore:rules` d'abord (sinon le classement est
-  refusé en ligne), puis la poussée sur `main`.
+  refusé en ligne), puis la poussée sur `main`. **Constaté le 2026-12-15** :
+  le jardin est en ligne, mais les règles publiées sont encore celles du
+  2026-11-03 (commit `d934ec4`), sans aucun bloc de classement ; le
+  classement du jardin est donc refusé en ligne jusqu'au prochain
+  déploiement des règles. Même ordre pour **L'île
+  d'Archimède (2026-12-15)** : ses deux blocs de règles d'abord, sinon le
+  classement et l'envoi des résultats sont refusés en ligne.
 - **Adresses en français** (plan approuvé, gardé pour plus tard, rien de
   changé) : `/practice` → `/exercices`, `/custom-quiz` → `/quiz-personnalise`,
   `/quiz` inchangée (les quiz partagés y vivent : `/quiz?custom=…`). Les

@@ -118,6 +118,17 @@ const ROUTES = [
     priorite: "0.6",
   },
   {
+    // Mêmes titre et description que dans src/data/jeux.ts. Le jeu lui-même
+    // (public/jeux/ile-archimede/jeu.html) n'est pas indexé : noindex. La page
+    // des résultats (/jeux/ile-archimede/resultats) est réservée : ni
+    // pré-rendue ni dans le plan du site.
+    chemin: "/jeux/ile-archimede",
+    titre: "L'île d'Archimède — un jeu de calcul intégral en 3D | MathPratique",
+    description:
+      "Une île en 3D, six épreuves et un coffre à ouvrir : primitives, sommations, intégrale définie, changement de variable, intégration par parties et aire entre deux courbes. Gratuit, à l'ordinateur, sur tablette ou sur téléphone.",
+    priorite: "0.6",
+  },
+  {
     chemin: "/custom-quiz",
     titre: "Quiz personnalisé de maths — MathPratique",
     description:
