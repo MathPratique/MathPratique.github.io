@@ -140,6 +140,20 @@ celles des commits.
   calculateur ; et beaucoup de portables Windows affichés à 125 % ou 150 % ont
   une largeur utile entre 1024 et 1279 px, où un menu déroulant serait
   malvenu.*
+- **2026-12-30** — `Navbar.tsx` :
+  - ajout de l'entrée « Jeux » dans la barre du haut et le menu déroulant,
+    entre « Quiz personnalisé » et « Calculateur », marquée active sur `/jeux`
+    et sur chaque page de jeu. Le lien du pied de page reste ;
+  - pour garder la place à 1024 px : marge intérieure des liens de 12 à 8 px
+    entre 1024 et 1279 px seulement (12 px à partir de 1280, `xl`), taille du
+    texte inchangée. Marge libre mesurée entre le logo et les liens, avec
+    « Mon compte » : 299 px à 1440, 252 px à 1280, 133 px à 1097, 60 px à 1024
+    (0 px sans cette réduction) ;
+  - le menu déroulant défile quand il dépasse l'écran.
+
+  *Raisons : demande explicite ; et sur un téléphone à l'horizontale
+  (740 × 360), les derniers liens du menu étaient hors de l'écran, sans moyen
+  de les atteindre, l'en-tête étant fixe.*
 
 #### Exercices : choix de la matière et cartes — `Practice.tsx`, `TopicPicker.tsx`, `ExerciseCard.tsx`, `MCQCard.tsx`, `TFCard.tsx`
 

@@ -78,6 +78,22 @@ test("la page Jeux est liée au pied de page", () => {
   assert.ok(lire("src/components/layout/Footer.tsx").includes('{ to: "/jeux", label: "Jeux" }'));
 });
 
+test("la page Jeux est dans la barre du haut et le menu mobile, à sa place", () => {
+  const barre = lire("src/components/layout/Navbar.tsx");
+  const liens = [...barre.match(/const liensDeBase: Lien\[\] = \[([\s\S]*?)\];/)[1].matchAll(/to: "([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(liens, [
+    "/", "/practice", "/custom-quiz", "/jeux", "/outils/note-examen-final", "/boutique", "/enseignants",
+  ]);
+  // Une seule liste pour la barre en ligne et le menu déroulant.
+  assert.equal(barre.match(/\{links\.map\(/g).length, 2);
+  // Actif aussi sur /jeux/<slug> : seul l'accueil exige l'adresse exacte.
+  assert.equal(barre.match(/end=\{link\.to === "\/"\}/g).length, 2);
+  // Marges serrées sous 1280 px (sinon « Accueil » touche le logo à 1024 px),
+  // et menu défilant quand il dépasse l'écran.
+  assert.ok(barre.includes("px-2 py-2 text-sm xl:px-3"), "marges de la barre");
+  assert.ok(/max-h-\[calc\(100dvh-[\d.]+rem\)\][^"]*overflow-y-auto/.test(barre), "menu mobile non défilant");
+});
+
 test("le jeu et la page parlent sur le même canal et vérifient l'origine des messages", () => {
   const jeu = lire("public/jeux/jardin-des-derivees/jeu.html");
   const pont = lire("src/jeux/usePontJeu.ts");

@@ -13,6 +13,7 @@ const liensDeBase: Lien[] = [
   { to: "/", label: "Accueil" },
   { to: "/practice", label: "Exercices" },
   { to: "/custom-quiz", label: "Quiz personnalisé", labelCourt: "Quiz" },
+  { to: "/jeux", label: "Jeux" },
   { to: "/outils/note-examen-final", label: "Calculateur" },
   { to: "/boutique", label: "Boutique" },
   { to: "/enseignants", label: "Enseignants" },
@@ -30,11 +31,11 @@ export default function Navbar() {
   // haut : beaucoup de portables Windows affichés à 125 % ou 150 % ont une
   // largeur utile entre 1024 et 1279 px, et le menu déroulant y serait
   // malvenu. Pour tenir à 1024 px sans réduire le texte, « Quiz personnalisé »
-  // devient « Quiz » dans la barre, et les liens ont un peu moins de marge
-  // intérieure (12 px au lieu de 16). Mesuré le 2026-10-23 à 1024 px : il
-  // reste 71 px libres entre le logo et les liens avec « Connexion », 56 px
-  // avec « Mon compte » — la cible est d'au moins 40. À remesurer avant
-  // d'ajouter une entrée.
+  // devient « Quiz » dans la barre, et la marge intérieure des liens est de
+  // 8 px entre 1024 et 1279 px, de 12 px à partir de `xl` (1280 px). Mesuré le
+  // 2026-12-30 à 1024 px, avec « Jeux » : il reste 74 px libres entre le logo
+  // et les liens avec « Connexion », 60 px avec « Mon compte » — la cible est
+  // d'au moins 40. À remesurer avant d'ajouter une entrée.
   const links: Lien[] = disponible
     ? [...liensDeBase, { to: utilisateur ? "/mon-compte" : "/connexion", label: utilisateur ? "Mon compte" : "Connexion" }]
     : liensDeBase;
@@ -60,7 +61,7 @@ export default function Navbar() {
                 aria-label={link.labelCourt ? link.label : undefined}
                 className={({ isActive }) =>
                   clsx(
-                    "cursor-pointer whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200",
+                    "cursor-pointer whitespace-nowrap rounded-full px-2 py-2 text-sm xl:px-3 font-medium transition-colors duration-200",
                     isActive
                       ? "bg-brand-50 text-brand-700"
                       : "text-ink-600 hover:bg-brand-50 hover:text-brand-700"
@@ -106,7 +107,10 @@ export default function Navbar() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="mt-2 flex flex-col gap-1 rounded-2xl border border-brand-100 bg-white/95 p-3 shadow-sm shadow-brand-900/5 backdrop-blur-md lg:hidden"
+              // L'en-tête est fixe : sans défilement propre, les derniers liens
+              // seraient hors d'atteinte sur un téléphone à l'horizontale.
+              // 6,5 rem = le haut du menu (90 px) et 14 px d'air en bas.
+              className="mt-2 flex max-h-[calc(100dvh-6.5rem)] flex-col gap-1 overflow-y-auto overscroll-contain rounded-2xl border border-brand-100 bg-white/95 p-3 shadow-sm shadow-brand-900/5 backdrop-blur-md lg:hidden"
             >
               {links.map((link) => (
                 <NavLink
