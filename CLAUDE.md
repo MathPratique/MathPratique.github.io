@@ -553,13 +553,15 @@ celles des commits.
   point 7 des commentaires à réviser (durée de conservation des résultats).
 - **Jeux (2026-11-09)** : ordre de mise en ligne :
   `firebase deploy --only firestore:rules` d'abord (sinon le classement est
-  refusé en ligne), puis la poussée sur `main`. **Constaté le 2026-12-15** :
-  le jardin est en ligne, mais les règles publiées sont encore celles du
-  2026-11-03 (commit `d934ec4`), sans aucun bloc de classement ; le
-  classement du jardin est donc refusé en ligne jusqu'au prochain
-  déploiement des règles. Même ordre pour **L'île
-  d'Archimède (2026-12-15)** : ses deux blocs de règles d'abord, sinon le
-  classement et l'envoi des résultats sont refusés en ligne.
+  refusé en ligne), puis la poussée sur `main`. Le jardin a été mis en
+  ligne sans ses règles : de fin novembre au 2026-12-15, les règles publiées
+  étaient celles du 2026-11-03 (commit `d934ec4`) et son classement était
+  refusé. **Le 2026-12-15 au soir**, les règles du dépôt (classement du
+  jardin, classement et résultats de **L'île d'Archimède**) ont été
+  déployées, puis le site poussé (commit `0987b41`) : règles publiées
+  identiques au dépôt, fichiers de l'île identiques sur les deux
+  hébergements, classements lisibles sans compte, résultats refusés sans
+  compte.
 - **Adresses en français** (plan approuvé, gardé pour plus tard, rien de
   changé) : `/practice` → `/exercices`, `/custom-quiz` → `/quiz-personnalise`,
   `/quiz` inchangée (les quiz partagés y vivent : `/quiz?custom=…`). Les
