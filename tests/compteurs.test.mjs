@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { compter, enLettres, libelleBadge, nombre, quantite } from "../.tmp-test/data/compteurs.js";
+import { compter, enLettres, libelleBadge, libelleJeux, nombre, quantite } from "../.tmp-test/data/compteurs.js";
 
 // Compteurs publics de l'accueil (2026-10-26). Le bandeau annonçait
 // « 539 exercices dans 4 matières » : les seuls exercices d'algèbre
@@ -58,6 +58,10 @@ test("badge : « X gratuits · Y avec le package » seulement si le package est 
   assert.equal(libelleBadge({ gratuits: 539, packageEnVente: false }), "539 exercices");
   assert.equal(libelleBadge({ gratuits: 1, packageEnVente: false }), "1 exercice");
   assert.equal(libelleBadge({ enPreparation: true, gratuits: 0, packageEnVente: false }), "À venir");
+});
+
+test("pastille des jeux : « 1 jeu », « 2 jeux », « À venir » sans jeu", () => {
+  assert.deepEqual([0, 1, 2, 11].map(libelleJeux), ["À venir", "1 jeu", "2 jeux", "11 jeux"]);
 });
 
 test("ordre de grandeur de l'accroche : vrai à mesure que les exercices s'ajoutent", () => {

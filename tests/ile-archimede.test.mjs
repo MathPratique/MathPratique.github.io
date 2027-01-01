@@ -254,12 +254,12 @@ test("le jeu respecte les conventions du site", () => {
   assert.ok(lire(`${DOSSIER}/commun.js`).includes("Tu joues sans être connecté : ton résultat ne sera pas enregistré."));
 });
 
-test("la carte de /jeux : l'île se joue sur tous les appareils", () => {
+test("la carte du jeu : l'île se joue sur tous les appareils", () => {
   const ile = JEUX.find((j) => j.slug === "ile-archimede");
   assert.ok(ile && ile.classement);
   assert.equal(ile.appareils, "Ordinateur, tablette ou téléphone");
   assert.equal(JEUX.find((j) => j.slug === "jardin-des-derivees").appareils, undefined);
-  assert.ok(lire("src/pages/Jeux.tsx").includes(`{jeu.appareils ?? "À l'ordinateur · clavier et souris"}`));
+  assert.ok(lire("src/pages/JeuxMatiere.tsx").includes(`{jeu.appareils ?? "À l'ordinateur · clavier et souris"}`));
 });
 
 test("un résultat bien formé est accepté, champ par champ", () => {

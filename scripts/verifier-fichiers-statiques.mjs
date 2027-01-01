@@ -86,7 +86,7 @@ const REQUIS = [
     chemin: "jeux/jardin-des-derivees/apercu.webp",
     signature: "RIFF",
     tailleMin: 10_000,
-    role: "image de la carte du jeu sur /jeux",
+    role: "image de la carte du jeu, sur la page de sa matière",
     lien: "src/data/jeux.ts (image)",
   },
   // L'île d'Archimède : la page du jeu, ses modules, ses bibliothèques et ses
@@ -138,7 +138,7 @@ const REQUIS = [
     chemin: "jeux/ile-archimede/apercu.webp",
     signature: "RIFF",
     tailleMin: 10_000,
-    role: "image de la carte du jeu sur /jeux",
+    role: "image de la carte du jeu, sur la page de sa matière",
     lien: "src/data/jeux.ts (image)",
   },
 ];

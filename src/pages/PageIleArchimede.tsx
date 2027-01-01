@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import AnimatedSection from "../components/ui/AnimatedSection";
-import { trouverJeu } from "../data/jeux";
+import { matiereJeux, trouverJeu } from "../data/jeux";
 import type { DonneesClassement } from "../jeux/classement";
 import { formaterTemps, rangTexte } from "../jeux/regles";
 import { JEU_ILE, usePontIle } from "../jeux/ile-archimede/usePontIle";
@@ -103,6 +103,7 @@ export default function PageIleArchimede() {
   }, [couvre]);
 
   if (!jeu) return null;
+  const matiere = matiereJeux(jeu.matiere);
 
   const pleinEcran = () => {
     const el = iframe.current;
@@ -220,8 +221,8 @@ export default function PageIleArchimede() {
       </section>
 
       <p className="mx-auto mt-10 max-w-3xl text-center text-sm">
-        <Link to="/jeux" className="font-semibold text-brand-700 hover:underline">
-          ← Tous les jeux
+        <Link to={matiere ? `/jeux/${matiere.slug}` : "/jeux"} className="font-semibold text-brand-700 hover:underline">
+          ← {matiere?.titre ?? "Tous les jeux"}
         </Link>
       </p>
     </div>

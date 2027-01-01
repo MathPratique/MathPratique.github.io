@@ -13,8 +13,10 @@ import Connexion from "./pages/Connexion";
 import MonCompte from "./pages/MonCompte";
 import CalculateurNoteFinale from "./pages/CalculateurNoteFinale";
 import Jeux from "./pages/Jeux";
+import JeuxMatiere from "./pages/JeuxMatiere";
 import PageJeu from "./pages/PageJeu";
 import PageIleArchimede from "./pages/PageIleArchimede";
+import { MATIERES_JEUX } from "./data/jeux";
 import { ProgressionProvider } from "./progression/ProgressionContext";
 // Pages légales, en BROUILLON depuis le 2026-10-26 : chargées à la demande
 // (rarement consultées), ni pré-rendues ni liées au pied de page tant
@@ -107,6 +109,10 @@ export default function App() {
         <Route path="/outils/note-examen-final" element={<CalculateurNoteFinale />} />
         {/* Jeux gratuits, sans compte ; le classement demande la connexion. */}
         <Route path="/jeux" element={<Jeux />} />
+        {/* Une page par matière. Les adresses des jeux n'en dépendent pas. */}
+        {MATIERES_JEUX.map((m) => (
+          <Route key={m.slug} path={`/jeux/${m.slug}`} element={<JeuxMatiere matiere={m} />} />
+        ))}
         {/* L'île a sa propre page (jeu tactile, résultats pour l'enseignant). */}
         <Route path="/jeux/ile-archimede" element={<PageIleArchimede />} />
         <Route

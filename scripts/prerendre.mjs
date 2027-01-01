@@ -109,6 +109,22 @@ const ROUTES = [
     priorite: "0.6",
   },
   {
+    // Les jeux d'une matière : titre et description de MATIERES_JEUX
+    // (src/data/jeux.ts). Seulement les matières qui ont au moins un jeu.
+    chemin: "/jeux/calcul-differentiel",
+    titre: "Jeux de calcul différentiel — MathPratique",
+    description:
+      "Des jeux pour pratiquer le calcul différentiel autrement : chaque bonne réponse te fait avancer. Gratuits, sans compte.",
+    priorite: "0.6",
+  },
+  {
+    chemin: "/jeux/calcul-integral",
+    titre: "Jeux de calcul intégral — MathPratique",
+    description:
+      "Des jeux pour pratiquer le calcul intégral autrement : chaque bonne réponse te fait avancer. Gratuits, sans compte.",
+    priorite: "0.6",
+  },
+  {
     // Mêmes titre et description que dans src/data/jeux.ts. Le jeu lui-même
     // (public/jeux/jardin-des-derivees/jeu.html) n'est pas indexé : noindex.
     chemin: "/jeux/jardin-des-derivees",

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Link, useParams } from "react-router-dom";
 import AnimatedSection from "../components/ui/AnimatedSection";
-import { trouverJeu } from "../data/jeux";
+import { matiereJeux, trouverJeu } from "../data/jeux";
 import type { DonneesClassement } from "../jeux/classement";
 import { formaterTemps, rangTexte } from "../jeux/regles";
 import { usePontJeu } from "../jeux/usePontJeu";
@@ -102,6 +102,8 @@ export default function PageJeu() {
     );
   }
 
+  const matiere = matiereJeux(jeu.matiere);
+
   const pleinEcran = () => {
     const el = iframe.current;
     if (!el || !el.requestFullscreen) return;
@@ -191,8 +193,8 @@ export default function PageJeu() {
       )}
 
       <p className="mx-auto mt-10 max-w-3xl text-center text-sm">
-        <Link to="/jeux" className="font-semibold text-brand-700 hover:underline">
-          ← Tous les jeux
+        <Link to={matiere ? `/jeux/${matiere.slug}` : "/jeux"} className="font-semibold text-brand-700 hover:underline">
+          ← {matiere?.titre ?? "Tous les jeux"}
         </Link>
       </p>
     </div>

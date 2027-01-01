@@ -326,7 +326,7 @@ celles des commits.
   d'évaluations faites, final à 30 %). Et un seuil calculé sur un détail
   partiel affichait 63,8 % là où l'exigence réelle était de 61,4 %.*
 
-#### Jeux — `Jeux.tsx`, `PageJeu.tsx`, `src/data/jeux.ts`, `src/jeux/`, `public/jeux/`
+#### Jeux — `Jeux.tsx`, `JeuxMatiere.tsx`, `PageJeu.tsx`, `src/data/jeux.ts`, `src/jeux/`, `public/jeux/`
 
 - **2026-11-09** — nouvelle page `/jeux` (liste tirée de `src/data/jeux.ts` :
   ajouter un jeu = une entrée, ses fichiers dans `public/jeux/<slug>/`, sa page
@@ -421,6 +421,29 @@ celles des commits.
     `tests/regles-ile-archimede.test.mjs` (émulateur, à ajouter à la commande
     des tests de règles). `tests/jeux.test.mjs` accepte maintenant un jeu
     classé par un bloc de règles à lui.
+- **2026-12-31** — les jeux sont classés par matière, avec la présentation de
+  la page Exercices :
+  - `/jeux` montre une carte par matière ; la pastille (« 1 jeu », « 2 jeux »,
+    « À venir ») et le lien « Jouer » suivent le nombre de jeux de la matière
+    dans `src/data/jeux.ts`, indépendamment de `enPreparation` (réservé aux
+    exercices) : Calcul intégral est donc active ici, « À venir » sur
+    Exercices ;
+  - `/jeux/calcul-differentiel` et `/jeux/calcul-integral`
+    (`JeuxMatiere.tsx`) listent les jeux d'une matière, avec les cartes de jeu
+    d'avant et un lien vers toutes les matières. Les deux sont pré-rendues et
+    dans le plan du site ;
+  - les adresses des jeux n'ont pas changé. Leur lien de retour mène à la
+    matière du jeu ;
+  - **carte et grille communes** : `src/components/matieres/CarteMatiere.tsx`
+    et `GrilleMatieres.tsx`, tirées de `TopicPicker.tsx`, servent à Exercices,
+    au quiz personnalisé et à Jeux. Apparence des deux premières inchangée
+    (HTML, styles calculés et captures comparés à 1280 et 375 px) ;
+  - ajouter un jeu : une entrée avec sa `matiere`, ses fichiers, sa page au
+    pré-rendu ; pour le premier jeu d'une matière, ajouter aussi la page de la
+    matière au pré-rendu. `npm test` signale l'oubli.
+
+  *Raison : demande explicite ; le nombre de jeux augmente et chacun ne
+  concerne qu'un cours.*
 
 #### Boutique — `Boutique.tsx`, `BoutiqueCalculDifferentiel.tsx`, `CarteBoutique.tsx`, `AchatConfirme.tsx`, `products.ts`, `tarifs.ts`
 

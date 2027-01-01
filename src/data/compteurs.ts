@@ -76,6 +76,12 @@ export function libelleBadge(m: {
   return `${m.gratuits} exercice${pluriel}`;
 }
 
+/** Pastille d'une matière sur la page Jeux : « 1 jeu », « 2 jeux », et « À venir » sans jeu. */
+export function libelleJeux(n: number): string {
+  if (n === 0) return "À venir";
+  return n === 1 ? "1 jeu" : `${n} jeux`;
+}
+
 const LETTRES = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
 
 /** Petit nombre en lettres, au féminin (« une matière ») ; en chiffres au-delà de dix. */

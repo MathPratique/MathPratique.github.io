@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import {
   PSEUDO_MAX, TEMPS_MAX, TEMPS_MIN, MESSAGE_PSEUDO_REFUSE, formaterTemps, rangTexte, tempsValide, verifierPseudo,
 } from "../.tmp-test/jeux/regles.js";
-import { JEUX } from "../.tmp-test/data/jeux.js";
+import { JEUX, MATIERES_JEUX, jeuxDeMatiere, matiereJeux } from "../.tmp-test/data/jeux.js";
 
 const lire = (f) => readFileSync(f, "utf8");
 
@@ -72,6 +72,35 @@ test("chaque jeu : page pré-rendue avec ses titre et description, fichier prés
   const description = page.match(/const DESCRIPTION =\s*"([^"]+)";/)[1];
   assert.ok(prerendu.includes(`titre: "${titre}"`), "titre de /jeux différent dans prerendre.mjs");
   assert.ok(prerendu.includes(`"${description}"`), "description de /jeux différente dans prerendre.mjs");
+});
+
+test("chaque jeu a sa matière, et chaque matière ses adresses", () => {
+  // Les mêmes matières, dans le même ordre, que les cartes de la page Exercices
+  const ids = [...lire("src/data/topics.ts").matchAll(/^    id: "([^"]+)"/gm)].map((m) => m[1]);
+  assert.deepEqual(MATIERES_JEUX.map((m) => m.topicId), ids);
+  for (const j of JEUX) assert.ok(matiereJeux(j.matiere), `${j.slug} : matière « ${j.matiere} » inconnue`);
+  // Aucun jeu perdu, aucun compté deux fois
+  assert.equal(MATIERES_JEUX.reduce((n, m) => n + jeuxDeMatiere(m.topicId).length, 0), JEUX.length);
+  // Matières et jeux partagent /jeux/<slug> : une matière cacherait un jeu du même nom
+  const slugs = [...MATIERES_JEUX, ...JEUX].map((x) => x.slug);
+  assert.equal(new Set(slugs).size, slugs.length, "deux pages à la même adresse");
+});
+
+test("les adresses des jeux déjà en ligne ne changent pas", () => {
+  for (const slug of ["jardin-des-derivees", "ile-archimede"]) {
+    assert.ok(JEUX.some((j) => j.slug === slug), `/jeux/${slug} a disparu : ajouter une redirection`);
+  }
+});
+
+test("page d'une matière : pré-rendue si elle a un jeu, avec ses titre et description", () => {
+  const prerendu = lire("scripts/prerendre.mjs");
+  for (const m of MATIERES_JEUX) {
+    const present = prerendu.includes(`chemin: "/jeux/${m.slug}"`);
+    assert.equal(present, jeuxDeMatiere(m.topicId).length > 0, `/jeux/${m.slug} : pré-rendu et nombre de jeux ne concordent pas`);
+    if (!present) continue;
+    assert.ok(prerendu.includes(`titre: "${m.titre} — MathPratique"`), `titre de ${m.slug} différent dans prerendre.mjs`);
+    assert.ok(prerendu.includes(`"${m.descriptionPage}"`), `description de ${m.slug} différente dans prerendre.mjs`);
+  }
 });
 
 test("la page Jeux est liée au pied de page", () => {
